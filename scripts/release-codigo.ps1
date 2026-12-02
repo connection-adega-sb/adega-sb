@@ -7,7 +7,7 @@
 #   3. commit + push da branch staging (so os arquivos informados)
 #   4. espera o CI do commit ficar verde (ate 25 min)
 #   5. producao: fetch -> merge --ff-only -> push main
-# Log: F:\Projetos\adega-sb-docs\release-codigo.log  (arquivo ASCII de proposito)
+# Log: F:\newproject\adega-sb\adega-sb-docs\release-codigo.log  (arquivo ASCII de proposito)
 param(
   [Parameter(Mandatory = $true)][string]$Mensagem,
   [Parameter(Mandatory = $true)][string[]]$Arquivos

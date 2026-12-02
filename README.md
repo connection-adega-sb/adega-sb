@@ -1,12 +1,12 @@
 # ADEGA SB — sistema de gestão
 
 Balcão (PDV), bar, depósito, delivery, plataformas de entrega e distribuidora. Next.js 15 + TypeScript + Supabase.
-Regras de trabalho: **AGENTS.md** (leia antes de qualquer mudança). Documentação viva: `F:\Projetos\adega-sb-docs`.
+Regras de trabalho: **AGENTS.md** (leia antes de qualquer mudança). Documentação viva: `F:\newproject\adega-sb\adega-sb-docs`.
 
 ## Rodar local
 
 ```powershell
-cd F:\Projetos\adega-sb-staging
+cd F:\newproject\adega-sb\adega-sb-staging
 npm ci
 Copy-Item .env.example .env.local   # chaves do STAGING; secret começa com sb_secret_ (não é o JWT Secret)
 npm run dev                          # http://localhost:3000
@@ -15,7 +15,7 @@ npm run dev                          # http://localhost:3000
 ## Validar antes de qualquer commit
 
 ```powershell
-cd F:\Projetos\adega-sb-staging
+cd F:\newproject\adega-sb\adega-sb-staging
 npm run type-check; npm run lint; npm run build; npm run e2e
 ```
 
@@ -35,7 +35,7 @@ Ritual por migration (staging primeiro, produção antes do merge): preflight �
 ## Primeiro acesso
 
 ```powershell
-cd F:\Projetos\adega-sb-staging
+cd F:\newproject\adega-sb\adega-sb-staging
 node --env-file=.env.local scripts/criar-master.mjs seu-email@dominio "Seu Nome"
 ```
 

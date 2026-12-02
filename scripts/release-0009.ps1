@@ -1,6 +1,6 @@
 # release-0009.ps1 - ADEGA SB - release de ponta a ponta da migration 0009 (credito + /produtos + app instalavel)
 # Uso (Windows PowerShell 5.1, na pasta do STAGING):
-#   cd F:\Projetos\adega-sb-staging; powershell -ExecutionPolicy Bypass -File scripts\release-0009.ps1
+#   cd F:\newproject\adega-sb\adega-sb-staging; powershell -ExecutionPolicy Bypass -File scripts\release-0009.ps1
 # Ordem (para na PRIMEIRA falha; nada de producao roda se staging falhar):
 #   1. checagens (branch staging, next dev desligado, pasta de producao limpa)
 #   2. banco STAGING: link -> preflight -> db push -> pgTAP 0009 (gate)
@@ -9,7 +9,7 @@
 #   5. espera o CI do commit ficar verde (gh, ate 25 min)
 #   6. banco PRODUCAO: link -> preflight -> db push -> pgTAP 0009 (gate) -> link de volta ao STAGING (sempre)
 #   7. codigo PRODUCAO: pasta de producao -> fetch -> merge --ff-only -> push main (Vercel publica)
-# Log completo: F:\Projetos\adega-sb-docs\release-0009.log
+# Log completo: F:\newproject\adega-sb\adega-sb-docs\release-0009.log
 # Arquivo ASCII de proposito (PowerShell 5.1 nao le UTF-8 sem BOM).
 
 $ErrorActionPreference = 'Continue'

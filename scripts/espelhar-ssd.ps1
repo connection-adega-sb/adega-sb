@@ -1,10 +1,10 @@
 # espelhar-ssd.ps1 - ADEGA SB - copia o projeto para o SSD externo (sem lixo)
-# Uso: powershell -ExecutionPolicy Bypass -File F:\Projetos\adega-sb-staging\scripts\espelhar-ssd.ps1 -Destino J:\Projetos
+# Uso: powershell -ExecutionPolicy Bypass -File F:\newproject\adega-sb\adega-sb-staging\scripts\espelhar-ssd.ps1 -Destino J:\Projetos
 # Copia: adega-sb-staging, adega-sb (producao) e adega-sb-docs, COM o .git (historico) e o .env.local.
 # Nao copia: node_modules, .next, .next-e2e, caches e builds (recriados com npm ci), supabase\.temp (refazer o link),
 #            adega-sb-docs\_arquivo (versoes antigas) e casa-de-bolos-aconchego.html (outro projeto).
 # Arquivo ASCII de proposito (PowerShell 5.1).
-param([string]$Destino = 'J:\Projetos', [string]$Origem = 'F:\Projetos')
+param([string]$Destino = 'J:\Projetos', [string]$Origem = 'F:\newproject\adega-sb')
 
 $ErrorActionPreference = 'Continue'
 $drive = Split-Path -Qualifier $Destino

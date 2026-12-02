@@ -2,7 +2,7 @@
 
 > **Doc viva.** Criado em 2026-10-08 · Última atualização: **2026-10-14 18:00** (`0012` venda com estoque negativo) (`0011` Conta de cliente no PDV + importador da planilha) (`0010` base dos cadastros do novo layout · hospedagem no Vercel) (hospedagem Netlify → **Vercel** `https://adega-sb.vercel.app` · impressão do comprovante inteira `05198f5`) (`0009`: venda no **Crédito** com cliente obrigatório + recebimento + limite · `/produtos` cadastro fora da venda · app instalável (manifest) · `scripts/release-0009.ps1` — PRD-credito-produtos.md).
 > **Status:** Fase 0 CONCLUÍDA · Fase 1 **CONCLUÍDA EM STAGING E PRODUÇÃO** (`https://adega-sb.vercel.app`, branch `main` — Vercel desde 13/10; antes Netlify) · **F3 PDV + catálogo mínimo CONCLUÍDO EM STAGING E PRODUÇÃO** (release 09/10 12:49–13:06, ritual §6) · **Etapa 2 catálogo/estoque (`0004` + `/estoque`) CONCLUÍDA EM STAGING E PRODUÇÃO** (10/10 00:16) · **F4.1 bar — migration `0005` (mesas/comandas/copão) CONCLUÍDA EM STAGING E PRODUÇÃO** (10/10 00:54, ritual §6) · **`0006` (comanda_remover_item) + seed do bar (10 mesas + Caixa #02) + UI `/bar` CONCLUÍDOS EM STAGING E PRODUÇÃO** (10/10 02:30, ritual §6) · **`0007` produto_criar + cadastro rápido no meio da venda + login no módulo do papel CONCLUÍDOS EM STAGING E PRODUÇÃO** (10/10 03:26, ritual §6) · **Layout único ERP** em produção (`d1a4807`, 10/10 22:55) · **`0008` clientes + F4 no PDV CONCLUÍDO EM STAGING E PRODUÇÃO** (`b3ac873`, 11/10 00:25) · **`0009` crédito + `/produtos` + app instalável CONCLUÍDO EM STAGING E PRODUÇÃO** (`ddaebb0`, 11/10 01:26, `scripts/release-0009.ps1` 7/7 — `release-0009.log`).
-> Leia também: `F:\Projetos\adega-sb-docs\HANDOFF-IA.md` (documento global de passagem). Toda decisão nova entra aqui **no mesmo commit** da mudança.
+> Leia também: `F:\newproject\adega-sb\adega-sb-docs\HANDOFF-IA.md` (documento global de passagem). Toda decisão nova entra aqui **no mesmo commit** da mudança.
 
 ## Regra nº 1 — um passo por vez, com validação
 
@@ -35,13 +35,13 @@ O desenvolvedor lendo isso tem TDAH. Formate TODAS as respostas para que um cér
 
 | Ambiente | Pasta local | Branch | Banco (Supabase) | Deploy |
 |---|---|---|---|---|
-| **Staging/dev** (onde se trabalha) | `F:\Projetos\adega-sb-staging` | `staging` | `connection-adega-sb-staging` · `rogkczrtcfxurmnjvlwk` | local (`npm run dev`); sem deploy próprio |
-| Produção (só recebe merge) | `F:\Projetos\adega-sb` | `main` | `connection-adega-sb` · `nhnlbptzjjibtmsgvcaw` | **Vercel** `adega-sb` → `https://adega-sb.vercel.app` (deploy automático em push de `main`) |
-| Documentação | `F:\Projetos\adega-sb-docs` | fora do git | — | — |
+| **Staging/dev** (onde se trabalha) | `F:\newproject\adega-sb\adega-sb-staging` | `staging` | `connection-adega-sb-staging` · `rogkczrtcfxurmnjvlwk` | local (`npm run dev`); sem deploy próprio |
+| Produção (só recebe merge) | `F:\newproject\adega-sb\adega-sb` | `main` | `connection-adega-sb` · `nhnlbptzjjibtmsgvcaw` | **Vercel** `adega-sb` → `https://adega-sb.vercel.app` (deploy automático em push de `main`) |
+| Documentação | `F:\newproject\adega-sb\adega-sb-docs` | fora do git | — | — |
 
 Repositório: `https://github.com/connection-adega-sb/adega-sb` · branch padrão **`main`** (produção) · `staging` (trabalho). Em 2026-10-09 03:00 ambas em `818ff3d`.
 
-**Nunca** editar código em `F:\Projetos\adega-sb`. Produção só recebe `git merge origin/staging` depois de CI verde e migrations aplicadas nas duas bases.
+**Nunca** editar código em `F:\newproject\adega-sb\adega-sb`. Produção só recebe `git merge origin/staging` depois de CI verde e migrations aplicadas nas duas bases.
 
 ## Contas e credenciais (sem valores)
 
@@ -53,7 +53,7 @@ Repositório: `https://github.com/connection-adega-sb/adega-sb` · branch padrã
 
 ## Fluxo obrigatório (código e banco)
 
-1. Trabalhar em `F:\Projetos\adega-sb-staging`, branch `staging`.
+1. Trabalhar em `F:\newproject\adega-sb\adega-sb-staging`, branch `staging`.
 2. Validar: `npm run type-check` → `npm run lint` → `npm run build` → `npm run e2e`, com `npm run dev` **parado**.
 3. Commit + `git push` em `staging` → CI verde (`gh run watch <id> --exit-status`).
 4. Migration: staging primeiro (ritual abaixo); produção **antes** do merge que deploya.
@@ -73,7 +73,7 @@ Repositório: `https://github.com/connection-adega-sb/adega-sb` · branch padrã
 1. Validação antes de todo commit (fluxo acima).
 2. Numeração de migration conferida na pasta, nunca de memória.
 3. Este arquivo é parte da entrega: decisão nova entra aqui no mesmo commit.
-4. Documentação viva em `F:\Projetos\adega-sb-docs`: `HANDOFF-IA.md`, `parecer-acesso-enterprise.md`, `roadmap-enterprise.md`, `PRD-*.md`, `auditoria-cisa-AAAA-MM-DD.html` (nova data a cada entrega).
+4. Documentação viva em `F:\newproject\adega-sb\adega-sb-docs`: `HANDOFF-IA.md`, `parecer-acesso-enterprise.md`, `roadmap-enterprise.md`, `PRD-*.md`, `auditoria-cisa-AAAA-MM-DD.html` (nova data a cada entrega).
 5. CI vermelha = não faz merge.
 6. Número só de execução real ou leitura no código; "não existe" só com busca negativa.
 7. **Manter o que já temos:** protótipos e especificação (`adega-sb-docs\referencia\`) são o contrato funcional.
@@ -138,7 +138,7 @@ Repositório: `https://github.com/connection-adega-sb/adega-sb` · branch padrã
 
 ## Clientes — `0008` + `/clientes` + cliente na venda do PDV (2026-10-10)
 
-1. **Pedido do cliente (10/10 22:41):** fechar o ciclo de atendimento — cadastrar cliente (nome, telefone, CPF, e-mail, observação) e identificá-lo na venda. Escopo e fora de escopo em `F:\Projetos\adega-sb-docs\PRD-clientes.md`. **Fiado/conta corrente NÃO entrou** (vira `0009`, decisão de produto pendente: limite, quem autoriza, como recebe).
+1. **Pedido do cliente (10/10 22:41):** fechar o ciclo de atendimento — cadastrar cliente (nome, telefone, CPF, e-mail, observação) e identificá-lo na venda. Escopo e fora de escopo em `F:\newproject\adega-sb\adega-sb-docs\PRD-clientes.md`. **Fiado/conta corrente NÃO entrou** (vira `0009`, decisão de produto pendente: limite, quem autoriza, como recebe).
 2. **Banco (`0008_clientes.sql`):** tabela `clientes` (RLS deny-all, sem `delete` — desativa) · `vendas.cliente_id` · `cpf_valido()` · `cliente_salvar()` (tenant do perfil, telefone/CPF só dígitos e **únicos por tenant**, CPF com DV, mensagem diz **quem** já usa o dado) · `cliente_definir_ativo()` · `finalizar_venda_pdv_cliente()` = chama a `finalizar_venda_pdv` da 0004 **na mesma transação**, valida cliente ativo do mesmo tenant, grava `cliente_id` e leva o CPF do cadastro para `vendas.cpf`. **A assinatura da `finalizar_venda_pdv` não mudou** (pgTAP antigo segue igual). pgTAP `0008_test.sql` **30** asserts; preflight e rollback na pasta de sempre.
 3. **App:** `/clientes` (master/gerente/caixa; padrão ERP: 5 KPIs, busca rounded-full, chips Ativos/Todos, tabela, modal de detalhe com histórico e WhatsApp; desativar só master/gerente) · PDV: botão **Identificar cliente (F4 · opcional)** acima do subtotal → `ClienteSeletor` (busca nome/telefone/CPF; não achou → cadastra e volta) · `Limpar` e venda finalizada tiram o cliente junto. Componentes `ClienteForm` (único para tela e PDV) e `src/lib/formatar.ts` (fone/CPF/data).
 4. **Testes:** gates `A4e` + `B13` (`/clientes`) → **25** · funcional `P33`–`P36` (F4 → cadastro na hora → venda grava `cliente_id` → telefone duplicado recusado com o nome → `/clientes` mostra 1 compra) → **36**; no fim a suíte **desativa** o cliente de teste.
@@ -149,7 +149,7 @@ Repositório: `https://github.com/connection-adega-sb/adega-sb` · branch padrã
 
 ## Crédito (conta do cliente) + `/produtos` + app instalável — `0009` (2026-10-11)
 
-1. **Pedido do cliente (11/10 00:56):** (a) card **"Crédito"** na forma de pagamento — "para não colocar o nome fiado" — com **cliente obrigatório**; (b) tela de **cadastro de produtos fora da venda** (outro terminal); (c) usuário `pdv@` que cai direto no PDV; (d) "o app que vamos mandar para o cliente"; (e) atualizar todos os documentos. Escopo e decisões: `F:\Projetos\adega-sb-docs\PRD-credito-produtos.md`.
+1. **Pedido do cliente (11/10 00:56):** (a) card **"Crédito"** na forma de pagamento — "para não colocar o nome fiado" — com **cliente obrigatório**; (b) tela de **cadastro de produtos fora da venda** (outro terminal); (c) usuário `pdv@` que cai direto no PDV; (d) "o app que vamos mandar para o cliente"; (e) atualizar todos os documentos. Escopo e decisões: `F:\newproject\adega-sb\adega-sb-docs\PRD-credito-produtos.md`.
 2. **Banco (`0009_credito_produtos.sql`):** forma `credito` na constraint de `vendas` · **constraint trigger ADIADO** `vendas_credito_cliente` (crédito sem cliente é recusado no COMMIT — nem chamando a função base direto passa) · **pegadinha:** num trigger adiado o `NEW` é a foto do INSERT (sem cliente) → a função **relê a linha** no commit; sem isso toda venda no crédito era recusada (pego no teste com commit real, PG16 local) · `clientes.limite_credito` (vazio = sem limite; só master/gerente via `cliente_definir_limite`) · `credito_pagamentos` append-only (grant só select/insert + trigger que barra update/delete) · `cliente_saldo_credito()` · `credito_receber()` (nunca acima do saldo; **dinheiro exige o caixa do próprio operador aberto** e entra como suprimento "recebimento de crédito · Nome" → a gaveta fecha certo) · `produto_atualizar()` (master/gerente/estoquista; mesmas regras da 0007) · `finalizar_venda_pdv` e `finalizar_venda_pdv_cliente` **re-escritas com a MESMA assinatura**. pgTAP `0009_test.sql` **32**; local PG16: **235/235** (0001–0009) + ciclo preflight → 0009 → rollback → preflight → 0009 OK.
 3. **App:** PDV ganhou o 4º card **Crédito** (sem cliente abre o "Identificar cliente" na hora; mostra "Em aberto R$ X · limite"; depois da venda volta ao PIX) · fechamento do caixa mostra Crédito separado (não entra na gaveta) · `/clientes`: KPI "A receber (crédito)", coluna "Em aberto", no detalhe saldo/limite/**Receber** (PIX, cartão, dinheiro) e histórico de pagamentos · **`/produtos`** (padrão ERP: 5 KPIs, busca, chips Ativos/Sem estoque/Todos, tabela com saldo somado dos locais; "Novo produto" reaproveita o `CadastroRapidoProduto` com textos próprios; **Editar** só master/gerente/estoquista) · pílula **Produtos** no topo · **app instalável** (`src/app/manifest.ts` + `appleWebApp` + `themeColor`; `/manifest.webmanifest` público no middleware).
 4. **Testes (executados 11/10 01:21–01:25 pelo script):** pgTAP 0009 **32/32** em staging e produção · gates `A4f`, `A9` (manifest), `B14` → **28/28** · funcional `P37`–`P41` (crédito sem cliente abre o seletor · venda no crédito grava `credito` + cliente e volta ao PIX · `/clientes` em aberto R$ 4,49 → Receber PIX → zera · `/produtos` cadastra fora da venda · caixa não vê Editar) → **41/41** · CI verde em `ddaebb0`.
