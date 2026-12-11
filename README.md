@@ -25,10 +25,12 @@ npm run type-check; npm run lint; npm run build; npm run e2e
 
 | Pasta | Conteúdo |
 |---|---|
-| `supabase/migrations/` | `0001_acesso.sql` (tenants, locais, profiles, profile_locais, audit_log) · `0002_permissoes_data_api.sql` (grants explícitos) |
-| `supabase/preflight/` | roda antes da migration; recusa se as tabelas já existirem |
-| `supabase/tests/` | pgTAP (`0001_test.sql`: 27 · `0002_test.sql`: 14) |
-| `supabase/rollback/` | desfaz enquanto não houver perfis |
+| `supabase/migrations/` | `0001` acesso · `0002` permissões · `0003` PDV e catálogo · `0004` estoque multilocal · `0005` bar · `0006` remover item da comanda · `0007` cadastro rápido de produto · `0008` clientes · `0009` crédito e produtos · `0010` cadastros completos · `0011` conta de cliente no PDV · `0012` estoque negativo na venda. Próxima: **`0013`** (rascunho de delivery em `adega-sb-docs\rascunhos\0013-delivery\`, fora do repo) |
+| `supabase/preflight/` | roda antes da migration; recusa se ela já foi aplicada |
+| `supabase/tests/` | pgTAP: um `NNNN_test.sql` por migration (297 asserts em 12 arquivos) + `rodar-pgtap-local.ps1` (Docker) |
+| `supabase/rollback/` | desfaz a migration (ver o cabeçalho de cada arquivo) |
+
+Node: **22.x** (`engines` no `package.json`; o mesmo na CI e no Vercel).
 
 Ritual por migration (staging primeiro, produção antes do merge): preflight → migration → pgTAP. Passo a passo no AGENTS.md.
 
