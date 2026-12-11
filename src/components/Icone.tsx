@@ -27,6 +27,9 @@ const TRACOS: Record<string, string[]> = {
   telefone: ['M22 16.92v3a2 2 0 0 1-2.18 2 19 19 0 0 1-8.31-2.94 19 19 0 0 1-5.77-5.77A19 19 0 0 1 2.84 4.9 2 2 0 0 1 4.83 3h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L9 10.07a16 16 0 0 0 6 6l.43-.43a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92'],
   conta: ['M6 2h12v20l-3-2-3 2-3-2-3 2z', 'M9 7h6', 'M9 11h6', 'M9 15h4'],
   loja: ['M3 9 4.5 4h15L21 9', 'M4 9h16v11H4z', 'M9 20v-6h6v6'],
+  relogio: ['M12 12m-10 0a10 10 0 1 0 20 0a10 10 0 1 0 -20 0', 'M12 6v6l4 2'],
+  local: ['M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z', 'M12 10m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
+  impressora: ['M6 9V2h12v7', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z'],
 };
 
 export function Icone({ n, className = 'h-5 w-5', ...resto }: { n: keyof typeof TRACOS | string; className?: string } & SVGProps<SVGSVGElement>) {

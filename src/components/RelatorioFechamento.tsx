@@ -99,6 +99,14 @@ function Papel({ r, copia = false }: { r: Rel; copia?: boolean }) {
         {r.recebCredito.dinheiro > 0 && <Linha a="Dinheiro" b={brl(r.recebCredito.dinheiro)} />}
       </>)}
 
+      {r.taxasEntrega.qtd > 0 && (<>
+        <Sep />
+        <p className="font-bold" data-testid={copia ? undefined : 'pdv-relatorio-entregas'}>TAXAS DE ENTREGA ({r.taxasEntrega.qtd})</p>
+        {r.taxasEntrega.pix > 0 && <Linha a="PIX" b={brl(r.taxasEntrega.pix)} />}
+        {r.taxasEntrega.cartao > 0 && <Linha a="Cartão" b={brl(r.taxasEntrega.cartao)} />}
+        {r.taxasEntrega.dinheiro > 0 && <Linha a="Dinheiro (no suprimento)" b={brl(r.taxasEntrega.dinheiro)} />}
+      </>)}
+
       {r.movimentos.length > 0 && (<>
         <Sep />
         <p className="font-bold">SANGRIAS E SUPRIMENTOS</p>

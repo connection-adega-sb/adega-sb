@@ -4,6 +4,7 @@ import { exigirSessao } from '@/lib/sessao';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { cpfValido } from '@/lib/cpf';
 import { normalizarChave, textoPix } from '@/lib/pix';
+import { inicioDoDia, horaMinuto } from '@/lib/dia';
 
 // Server actions do PDV balcão (modulo-pdv.md §5 e §8).
 // Regras de negócio ficam NO SERVIDOR: preço lido do banco, caixa aberto obrigatório,
@@ -568,36 +569,49 @@ export async function aplicarPrecoVarejo(dados: { produtoId: string; preco: numb
 export type VendaDia = {
   id: string; hora: string; canal: string; forma: string;
   total: number; operador: string; itensQtd: number;
+  itens: { nome: string; qtd: number; adulto: boolean }[];
+  cpf: string | null;
+  cliente: { nome: string; telefone: string | null } | null;   // pré-preenche o "Enviar por delivery"
 };
 
 export async function vendasDoDia(): Promise<{ vendas: VendaDia[]; total: number }> {
-  await exigirSessao(['master', 'gerente', 'caixa']);
+  const s = await exigirSessao(['master', 'gerente', 'caixa']);
   const sb = supabaseAdmin();
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
 
   const { data: vs } = await sb.from('vendas')
-    .select('id, criado_em, canal, forma_pagamento, total, profiles(nome)')
-    .gte('criado_em', hoje.toISOString())
+    .select('id, criado_em, canal, forma_pagamento, total, cpf, profiles(nome), clientes(nome, telefone)')
+    .eq('tenant_id', s.tenantId)
+    .gte('criado_em', inicioDoDia())          // dia de São Paulo, não de UTC
     .order('criado_em', { ascending: false })
     .limit(200);
   if (!vs?.length) return { vendas: [], total: 0 };
 
   const ids = vs.map((v) => v.id);
   const { data: itens } = await sb.from('venda_itens')
-    .select('venda_id').in('venda_id', ids);
-  const qtd = new Map<string, number>();
-  for (const i of itens ?? []) qtd.set(i.venda_id, (qtd.get(i.venda_id) ?? 0) + 1);
+    .select('venda_id, quantidade, produtos(nome, adulto)').in('venda_id', ids);
+  const porVenda = new Map<string, { nome: string; qtd: number; adulto: boolean }[]>();
+  for (const i of itens ?? []) {
+    const lista = porVenda.get(i.venda_id) ?? [];
+    const prod = i.produtos as unknown as { nome: string; adulto: boolean } | null;
+    lista.push({ nome: prod?.nome ?? '?', qtd: Number(i.quantidade), adulto: !!prod?.adulto });
+    porVenda.set(i.venda_id, lista);
+  }
 
-  const vendas = vs.map((v) => ({
-    id: v.id,
-    hora: new Date(v.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    canal: v.canal,
-    forma: v.forma_pagamento,
-    total: Number(v.total),
-    operador: (v.profiles as unknown as { nome: string } | null)?.nome ?? '—',
-    itensQtd: qtd.get(v.id) ?? 0,
-  }));
+  const vendas = vs.map((v) => {
+    const cli = v.clientes as unknown as { nome: string; telefone: string | null } | null;
+    return {
+      id: v.id,
+      hora: horaMinuto(v.criado_em),
+      canal: v.canal,
+      forma: v.forma_pagamento,
+      total: Number(v.total),
+      operador: (v.profiles as unknown as { nome: string } | null)?.nome ?? '—',
+      itensQtd: porVenda.get(v.id)?.length ?? 0,
+      itens: porVenda.get(v.id) ?? [],
+      cpf: (v.cpf as string | null) ?? null,
+      cliente: cli ? { nome: cli.nome, telefone: cli.telefone } : null,
+    };
+  });
   return { vendas, total: vendas.reduce((a, v) => a + v.total, 0) };
 }
 
@@ -679,6 +693,7 @@ export type RelatorioFechamento = {
   movimentos: { tipo: string; valor: number; motivo: string; quando: string }[];
   sangrias: number; suprimentos: number;
   recebCredito: { pix: number; cartao: number; dinheiro: number };
+  taxasEntrega: { pix: number; cartao: number; dinheiro: number; qtd: number };   // 0013
   esperado: number; contado: number | null; diferenca: number | null;
   produtos: { nome: string; qtd: number; total: number }[];
 };
@@ -698,6 +713,14 @@ export async function relatorioFechamento(sessaoId: string): Promise<{ erro?: st
     sb.from('caixa_movimentos').select('tipo, valor, motivo, criado_em').eq('sessao_id', sessaoId).order('criado_em'),
     sb.from('credito_pagamentos').select('valor, forma').eq('caixa_sessao_id', sessaoId),
   ]);
+  // taxas de entrega recebidas neste turno (0013): "cobrar agora" e acerto do entregador.
+  // Dinheiro já está nos suprimentos (gaveta); PIX e cartão só aparecem aqui.
+  const { data: acertos } = await sb.from('entregas').select('acerto_valor, acerto_forma').eq('acerto_sessao_id', sessaoId);
+  const entregas = { pix: 0, cartao: 0, dinheiro: 0, qtd: 0 };
+  for (const a of acertos ?? []) {
+    const f = a.acerto_forma as 'pix' | 'cartao' | 'dinheiro';
+    if (f in entregas) { entregas[f] += Number(a.acerto_valor); entregas.qtd += 1; }
+  }
   const porForma = { pix: 0, cartao: 0, dinheiro: 0, credito: 0 };
   const qtdPorForma = { pix: 0, cartao: 0, dinheiro: 0, credito: 0 };
   let bruto = 0, descontos = 0, total = 0;
@@ -740,6 +763,7 @@ export async function relatorioFechamento(sessaoId: string): Promise<{ erro?: st
     movimentos: (movs ?? []).map((m) => ({ tipo: m.tipo as string, valor: Number(m.valor), motivo: (m.motivo as string) ?? '', quando: m.criado_em as string })),
     sangrias: r2(sangrias), suprimentos: r2(suprimentos),
     recebCredito: { pix: r2(recebCredito.pix), cartao: r2(recebCredito.cartao), dinheiro: r2(recebCredito.dinheiro) },
+    taxasEntrega: { pix: r2(entregas.pix), cartao: r2(entregas.cartao), dinheiro: r2(entregas.dinheiro), qtd: entregas.qtd },
     esperado, contado: sess.valor_contado === null ? null : Number(sess.valor_contado),
     diferenca: sess.diferenca === null ? null : Number(sess.diferenca),
     produtos: [...agg.values()].map((p) => ({ ...p, qtd: Math.round(p.qtd * 1000) / 1000, total: r2(p.total) }))

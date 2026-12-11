@@ -78,7 +78,7 @@ try {
 
   # 3. As 7 migrations em ordem (0001 cria tenant + 3 locais; 0007 é a nova)
   Passo "Aplicando migrations 0001 → 0007..."
-  foreach ($n in @("0001_acesso", "0002_permissoes_data_api", "0003_pdv_catalogo", "0004_catalogo_estoque", "0005_bar", "0006_comanda_remover_item", "0007_produto_criar", "0008_clientes", "0009_credito_produtos")) {
+  foreach ($n in @("0001_acesso", "0002_permissoes_data_api", "0003_pdv_catalogo", "0004_catalogo_estoque", "0005_bar", "0006_comanda_remover_item", "0007_produto_criar", "0008_clientes", "0009_credito_produtos", "0010_cadastros_completos", "0011_conta_cliente", "0012_estoque_negativo", "0013_delivery")) {
     $arq = "supabase\migrations\$n.sql"
     if (-not (Test-Path $arq)) { throw "migration não encontrada: $arq" }
     Rodar-Sql $arq $n | Out-Null
@@ -167,9 +167,23 @@ try {
   Write-Host ($saida9 -split "`n" | Where-Object { $_ -match "^(ok|not ok)" })
   if ($falhas9.Count -gt 0) { throw "0009: $($falhas9.Count) assert(s) falharam" }
 
+  # 11. Testes 0010 → 0013 (cadastros, conta de cliente, estoque negativo, delivery)
+  $totalNovos = 0
+  foreach ($t in @("0010_test", "0011_test", "0012_test", "0013_test")) {
+    $gateN = "supabase\tests\_gate_local_$t.sql"
+    node scripts\gate-pgtap.cjs "supabase\tests\$t.sql" $gateN | Out-Null
+    $saidaN = Rodar-Sql $gateN $t
+    Remove-Item $gateN -ErrorAction SilentlyContinue
+    $falhasN = ($saidaN -split "`n" | Where-Object { $_ -match "^not ok" })
+    $oksN    = ($saidaN -split "`n" | Where-Object { $_ -match "^ok " })
+    if ($falhasN.Count -gt 0) { Write-Host $saidaN; throw "$($t): $($falhasN.Count) assert(s) falharam" }
+    $totalNovos += $oksN.Count
+    Ok "$t · $($oksN.Count) asserts, 0 falhas"
+  }
+
   # $totalAntes = 0001+0002+0003+0004+0005
   Write-Host ""
-  Write-Host "PGTAP LOCAL: TUDO VERDE — $($totalAntes) (0001–0005) + $($oks6.Count) da 0006 + $($oks7.Count) da 0007 + $($oks8.Count) da 0008 + $($oks9.Count) da 0009 = $($totalAntes + $oks6.Count + $oks7.Count + $oks8.Count + $oks9.Count)" -ForegroundColor Green
+  Write-Host "PGTAP LOCAL: TUDO VERDE — $($totalAntes) (0001–0005) + $($oks6.Count) da 0006 + $($oks7.Count) da 0007 + $($oks8.Count) da 0008 + $($oks9.Count) da 0009 + $($totalNovos) da 0010-0013 = $($totalAntes + $oks6.Count + $oks7.Count + $oks8.Count + $oks9.Count + $totalNovos)" -ForegroundColor Green
 }
 finally {
   if ($Manter) { Write-Host "container '$container' mantido na porta $Porta (para depurar)" -ForegroundColor Yellow }

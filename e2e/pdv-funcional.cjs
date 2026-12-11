@@ -91,7 +91,7 @@ async function garantirUsuario() {
   // 0011: conta de cliente que sobrou de uma execução que falhou no meio barra o fechamento do caixa → fecha
   await adm.from('comandas').update({ status: 'fechada', fechada_em: new Date().toISOString() })
     .eq('origem', 'pdv').eq('status', 'aberta').like('nome', 'Conta E2E %');
-  return { lojaId: loja.id };
+  return { lojaId: loja.id, uid };
 }
 
 async function conferirSeed() {
@@ -239,7 +239,7 @@ const esperaLinhas = (pg, n) => pg.waitForFunction((esperado) =>
 let browser = null, srv = null;
 (async () => {
   try {
-    const { lojaId } = await garantirUsuario();
+    const { lojaId, uid: usuarioE2E } = await garantirUsuario();
     await conferirSeed();
     browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
     srv = await subirServidor();
@@ -767,11 +767,120 @@ let browser = null, srv = null;
       if (!papel1.includes(nomeConta)) throw new Error('comprovante da pessoa 1 sem o nome da conta');
       return c.status === 'fechada' && ok2 && !(await p9.getByTestId('pdv-contas').innerText()).includes(nomeConta);
     });
+    // ------------------------------------------------ 13) delivery do balcão (0013 · DL-03…DL-11)
+    // Bairro e entregador de teste entram pelo service role (o caixa não cadastra: só master/gerente).
+    const { data: tnt } = await adm.from('tenants').select('id').eq('cnpj', '43.466.024/0001-43').single();
+    async function garantirCad(tabela, nome, extra) {
+      const { data: ja } = await adm.from(tabela).select('id').eq('tenant_id', tnt.id).ilike('nome', nome).maybeSingle();
+      if (ja) { await adm.from(tabela).update({ ativo: true, ...extra }).eq('id', ja.id); return ja.id; }
+      const { data: novo, error } = await adm.from(tabela).insert({ tenant_id: tnt.id, nome, ...extra }).select('id').single();
+      if (error) throw new Error(tabela + ': ' + error.message);
+      return novo.id;
+    }
+    const bairroE2E = await garantirCad('bairros', 'Bairro E2E', { taxa: 7 });
+    const entregadorE2E = await garantirCad('entregadores', 'Entregador E2E', {});
+    let vendaDel = null, entregaDel = null;
+    const sessaoP9 = async () => (await adm.from('caixa_sessoes').select('id').eq('operador_id', usuarioE2E).eq('status', 'aberta').single()).data?.id;
+    const col = (st) => p9.getByTestId('pdv-delivery-col-' + st);
+
+    await check('P50', 'F9 › Balcão: "Enviar por delivery" na venda; sem bairro o modal recusa', async () => {
+      await digitar(p9, codigoNovo); await p9.getByTestId('pdv-busca').press('Enter');
+      await esperaLinhas(p9, 1);
+      await vender(p9);
+      await p9.getByTestId('pdv-aviso').filter({ hasText: 'Venda finalizada' }).waitFor({ timeout: 20000 });
+      const { data: v } = await adm.from('vendas').select('id, canal').order('criado_em', { ascending: false }).limit(1).single();
+      vendaDel = v.id;
+      await p9.keyboard.press('F9');
+      await p9.getByTestId('pdv-modal-vendas-dia').waitFor({ timeout: 8000 });
+      await p9.getByTestId('pdv-delivery-enviar-' + vendaDel).click({ timeout: 15000 });
+      await p9.getByTestId('pdv-delivery-enviar').waitFor({ timeout: 5000 });
+      await p9.getByTestId('pdv-delivery-nome').fill('Cliente Delivery E2E');
+      await p9.getByTestId('pdv-delivery-fone').fill('11987654321');
+      await p9.getByTestId('pdv-delivery-rua').fill('Rua do Teste, 10');
+      await p9.getByTestId('pdv-delivery-criar').click();
+      const erro = await p9.getByTestId('pdv-delivery-erro').innerText({ timeout: 5000 });
+      if (!erro.includes('bairro')) throw new Error('erro: ' + erro);
+      return v.canal === 'varejo';
+    });
+
+    await check('P51', 'cobrar na entrega em dinheiro com troco p/ 20 → romaneio "COBRAR R$ 7,00 · LEVAR 13,00"; nada entra no caixa', async () => {
+      const antes = (await adm.from('caixa_movimentos').select('id').eq('sessao_id', await sessaoP9())).data.length;
+      await p9.getByTestId('pdv-delivery-bairro').selectOption(bairroE2E);
+      await p9.getByTestId('pdv-delivery-modo-entrega').click();
+      await p9.getByTestId('pdv-delivery-forma-dinheiro').click();
+      await p9.getByTestId('pdv-delivery-troco').fill('20');
+      const cobrar = limpa(await p9.getByTestId('pdv-delivery-cobrar').innerText());
+      if (cobrar !== 'R$ 7,00') throw new Error('a cobrar: ' + cobrar);
+      await p9.getByTestId('pdv-delivery-criar').click();
+      await p9.getByTestId('pdv-romaneio-papel').waitFor({ timeout: 20000 });
+      const papel = limpa(await p9.getByTestId('pdv-romaneio-cobrar').innerText());
+      if (!papel.includes('COBRAR NA ENTREGA: R$ 7,00') || !papel.includes('TROCO P/ 20,00 (LEVAR 13,00)')) throw new Error('romaneio: ' + papel);
+      const { data: e } = await adm.from('entregas').select('id, numero, status, valor_cobrar, forma_cobrar').eq('venda_id', vendaDel).single();
+      entregaDel = e;
+      const { data: v } = await adm.from('vendas').select('canal').eq('id', vendaDel).single();
+      const depois = (await adm.from('caixa_movimentos').select('id').eq('sessao_id', await sessaoP9())).data.length;
+      if (e.status !== 'separacao' || Number(e.valor_cobrar) !== 7 || e.forma_cobrar !== 'dinheiro') throw new Error('entrega: ' + JSON.stringify(e));
+      if (v.canal !== 'delivery') throw new Error('canal da venda: ' + v.canal);
+      if (depois !== antes) throw new Error('caixa mexeu antes da entrega');
+      await p9.keyboard.press('Escape');                       // fecha só o romaneio
+      await p9.getByTestId('pdv-romaneio').waitFor({ state: 'detached', timeout: 5000 });
+      return (await p9.getByTestId('pdv-modal-vendas-dia').count()) === 1;
+    });
+
+    await check('P52', 'quadro: separação → pronto → saiu com o entregador; "A receber na rua" R$ 7,00', async () => {
+      const n = entregaDel.numero;
+      await p9.getByTestId('pdv-vendas-aba-delivery').click();
+      await col('separacao').getByTestId('pdv-entrega-' + n).waitFor({ timeout: 8000 });
+      await p9.getByTestId('pdv-entrega-pronto-' + n).click();
+      await col('pronto').getByTestId('pdv-entrega-' + n).waitFor({ timeout: 15000 });
+      await p9.getByTestId('pdv-entrega-entregador-' + n).selectOption(entregadorE2E);
+      await p9.getByTestId('pdv-entrega-saiu-' + n).click();
+      await col('em_rota').getByTestId('pdv-entrega-' + n).waitFor({ timeout: 15000 });
+      const rua = limpa(await p9.getByTestId('pdv-delivery-na-rua').innerText());
+      const { data: e } = await adm.from('entregas').select('status, entregador_id').eq('id', entregaDel.id).single();
+      return e.status === 'em_rota' && e.entregador_id === entregadorE2E && rua === 'R$ 7,00';
+    });
+
+    await check('P53', 'não entregue com motivo → finalizados; "Tentar de novo" → prontos → sai de novo', async () => {
+      const n = entregaDel.numero;
+      await p9.getByTestId('pdv-entrega-falhou-' + n).click();
+      await p9.getByTestId('pdv-entrega-motivo-' + n + '-0').click();
+      await col('fim').getByTestId('pdv-entrega-' + n).waitFor({ timeout: 15000 });
+      const { data: e1 } = await adm.from('entregas').select('status, motivo').eq('id', entregaDel.id).single();
+      if (e1.status !== 'nao_entregue' || e1.motivo !== 'Cliente ausente') throw new Error('falha: ' + JSON.stringify(e1));
+      await p9.getByTestId('pdv-entrega-tentar-' + n).click();
+      await col('pronto').getByTestId('pdv-entrega-' + n).waitFor({ timeout: 15000 });
+      await p9.getByTestId('pdv-entrega-entregador-' + n).selectOption(entregadorE2E);
+      await p9.getByTestId('pdv-entrega-saiu-' + n).click();
+      await col('em_rota').getByTestId('pdv-entrega-' + n).waitFor({ timeout: 15000 });
+      return true;
+    });
+
+    await check('P54', 'entregue → acerto R$ 7,00 em dinheiro na sessão do caixa + suprimento "acerto de entrega D-…"', async () => {
+      const n = entregaDel.numero;
+      await p9.getByTestId('pdv-entrega-entregue-' + n).click();
+      await col('fim').locator('[data-testid="pdv-entrega-' + n + '"][data-status="entregue"]').waitFor({ timeout: 15000 });
+      const sess = await sessaoP9();
+      const { data: e } = await adm.from('entregas').select('status, acerto_valor, acerto_forma, acerto_sessao_id').eq('id', entregaDel.id).single();
+      const rotulo = 'acerto de entrega D-' + String(n).padStart(4, '0');
+      const { data: mv } = await adm.from('caixa_movimentos').select('tipo, valor, motivo').eq('sessao_id', sess).like('motivo', rotulo + '%');
+      if (e.status !== 'entregue' || Number(e.acerto_valor) !== 7 || e.acerto_forma !== 'dinheiro' || e.acerto_sessao_id !== sess) throw new Error('entrega: ' + JSON.stringify(e));
+      if (mv?.length !== 1 || mv[0].tipo !== 'suprimento' || Number(mv[0].valor) !== 7) throw new Error('movimento: ' + JSON.stringify(mv));
+      await p9.keyboard.press('Escape');                        // fecha o F9
+      await p9.getByTestId('pdv-modal-vendas-dia').waitFor({ state: 'detached', timeout: 5000 });
+      return true;
+    });
     {
       const { error: eP } = await adm.from('produtos').update({ ativo: false }).eq('codigo_barras', codigoTela);
       if (eP) console.log('  (aviso: não consegui desativar o produto da tela: ' + eP.message + ')');
     }
     try { await fecharCaixa(p9); } catch (e) { console.log('  (aviso: não consegui fechar o caixa do P32: ' + e.message + ')'); }
+    await check('P55', 'relatório de fechamento traz "TAXAS DE ENTREGA (1)" com o acerto em dinheiro', async () =>
+      /TAXAS DE ENTREGA \(1\)/.test(ultimoRelatorio) && /Dinheiro \(no suprimento\)\s*R\$ 7,00/.test(ultimoRelatorio)
+      || Promise.reject(new Error('relatório: ' + ultimoRelatorio.slice(ultimoRelatorio.indexOf('TAXAS'), ultimoRelatorio.indexOf('TAXAS') + 160))));
+    // bairro e entregador de teste: desativa (as entregas guardam o vínculo; não dá para apagar)
+    await adm.from('bairros').update({ ativo: false }).eq('id', bairroE2E);
+    await adm.from('entregadores').update({ ativo: false }).eq('id', entregadorE2E);
 
     // Limpeza: o produto criado aqui fica com movimento de estoque (append-only), então não dá
     // para apagar — desativa para não poluir o catálogo de demonstração do staging.

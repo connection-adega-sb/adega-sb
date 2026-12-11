@@ -1031,7 +1031,10 @@ export function Pdv({ caixas: caixasInicial, nome, papel, usuarioId, deveTrocarS
 
       {precoAberto && <PrecificacaoModal fechar={() => setPrecoAberto(false)} />}
       {siteAberto && <SiteLojaModal fechar={() => setSiteAberto(false)} />}
-      {vendasAberta && <VendasDiaModal fechar={() => setVendasAberta(false)} />}
+      {vendasAberta && (
+        <VendasDiaModal fechar={() => setVendasAberta(false)} papel={papel}
+          meuCaixaAberto={aberto && sessao?.operadorId === usuarioId} aoMudarCaixa={aoAbrir} />
+      )}
     </div>
   );
 }
